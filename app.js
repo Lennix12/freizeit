@@ -5,8 +5,13 @@ const TERMINARTEN = {alle: 'Alles', konzert: 'Konzerte', buehne: 'Bühne und Kin
 const ORTARTEN = {alle: 'Alles', museum: 'Museen', kultur: 'Theater und Kultur', burg: 'Burgen und Klöster', natur: 'Natur und Aussicht',
   park: 'Gärten und Parks', bad: 'Baden', tiere: 'Zoos und Tiere', spass: 'Freizeitspaß'};
 const ZEITEN = {heute: 'Heute', wochenende: 'Wochenende', woche: '7 Tage', monat: '30 Tage', quartal: '3 Monate'};
-const WAS = {termine: 'Termine', orte: 'Ausflüge'}, WIE = {liste: 'Liste', karte: 'Karte'};
+const KINOARTEN = {alle: 'Alle', programm: 'Mit Spielzeiten', kino: 'Ohne Spielzeiten'};
+const ARTEN = {termine: TERMINARTEN, kino: KINOARTEN, orte: ORTARTEN};
+const EINHEIT = {termine: ['Termin', 'Termine'], kino: ['Kino', 'Kinos'], orte: ['Ausflugsziel', 'Ausflugsziele']};
+const WAS = {termine: 'Termine', kino: 'Kino', orte: 'Ausflüge'}, WIE = {liste: 'Liste', karte: 'Karte'};
 const tagText = new Intl.DateTimeFormat('de', {timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long'});
+const wochentag = new Intl.DateTimeFormat('de', {timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'numeric'});
+const hierUndJetzt = new Intl.DateTimeFormat('sv', {dateStyle: 'short'});            // Zeitzone des Geräts, auch auf Reisen
 const kurz = new Intl.DateTimeFormat('de', {timeZone: 'UTC', day: 'numeric', month: 'numeric', year: 'numeric'});
 
 const speicher = {
@@ -16,17 +21,14 @@ const speicher = {
 let konfig = {schnellwahl: [], eigene: []};
 let ort = null;                                   // {name, lat, lon, gps}
 let gebiet = speicher.lies('gebiet', {nurStadt: false, km: 25});
-let was = 'termine', wie = 'liste', zeit = 'woche', art = 'alle';
+let was = 'termine', wie = 'liste', zeit = 'woche', kinotag = 0, art = 'alle';
 let daten = {liste: [], fehlt: []}, ladung = 0, karte = null, ebene = null;
 const zwischen = new Map();                       // Ergebnisse dieser Sitzung
 
-const heute = () => berlin.format(new Date()).slice(0, 10);
-const alsDatum = tag => new Date(tag + 'T12:00:00Z');
-function plus(tag, n) {
-  const d = alsDatum(tag);
-  d.setUTCDate(d.getUTCDate() + n);
-  return d.toISOString().slice(0, 10);
-}
+const heute = () => hierUndJetzt.format(new Date());
+const alsDatum = tag => new Date(tag + 'T12:00:00Z'), plus = plusTage;
+const kinotage = () => Object.fromEntries(Array.from({length: 7}, (_, i) =>
+  ['tag' + i, ['Heute', 'Morgen'][i] || wochentag.format(alsDatum(plus(heute(), i)))]));
 function zeitraum() {
   const h = heute(), wt = (alsDatum(h).getUTCDay() + 6) % 7;     // Montag = 0
   if (zeit === 'heute') return [h, h];
@@ -53,7 +55,7 @@ function knopf(text, tun) {
   return b;
 }
 function auswahl(id, werte, aktiv, setze, zahl) {
-  const box = $(id), arten = Object.keys(werte).join();
+  const box = $(id), arten = JSON.stringify(werte);
   if (box.dataset.arten !== arten) {
     box.dataset.arten = arten;
     box.replaceChildren(...Object.keys(werte).map(w => {
@@ -74,16 +76,19 @@ function auswahl(id, werte, aktiv, setze, zahl) {
 
 // ---------- Filtern ----------
 const kmText = t => t.km === undefined ? 'Entfernung unbekannt' : t.km < 1 ? 'unter 1 km' : `${Math.round(t.km)} km`;
-function gleicheStadt(a, b) { return a === b || a.startsWith(b + ' ') || b.startsWith(a + ' ') || a.startsWith(b + ','); }
+function gleicheStadt(a, b) {
+  a = a.toLowerCase(); b = b.toLowerCase();
+  return a === b || a.startsWith(b + ' ') || b.startsWith(a + ' ') || a.startsWith(b + ',');
+}
 function imGebiet(t) {
-  if (gebiet.nurStadt) return t.stadt ? gleicheStadt(t.stadt, ort.name) : t.km <= 7;   // Ziele ohne Ortsangabe: 7 km
+  if (gebiet.nurStadt) return t.stadt ? [ort.name, ort.lokal].some(n => n && gleicheStadt(t.stadt, n)) : t.km <= 7;   // Ziele ohne Ortsangabe: 7 km
   return t.km === undefined ? gebiet.km >= 50 : t.km <= gebiet.km;
 }
 const laeuft = t => t.durchgehend || t.anzahl > 3;
 
 function zeige() {
-  const wort = $('suche').value.trim().toLowerCase(), arten = was === 'termine' ? TERMINARTEN : ORTARTEN;
-  const da = daten.liste.filter(t => imGebiet(t) && (!wort || `${t.titel} ${t.ort} ${t.stadt}`.toLowerCase().includes(wort)));
+  const wort = $('suche').value.trim().toLowerCase(), arten = ARTEN[was];
+  const da = daten.liste.filter(t => imGebiet(t) && (!wort || [t.titel, t.ort, t.stadt, ...(t.filme || []).map(f => f.titel)].join(' ').toLowerCase().includes(wort)));
   const zahl = {alle: da.length};
   da.forEach(t => { zahl[t.kategorie] = (zahl[t.kategorie] || 0) + 1; });
   auswahl('was', WAS, was, w => { was = w; art = 'alle'; lade(); });
@@ -92,9 +97,12 @@ function zeige() {
     zeige();
     if (w === 'karte') document.querySelector('.wahl').scrollIntoView({block: 'start'});
   });
-  auswahl('zeit', ZEITEN, zeit, z => { zeit = z; lade(); });
+  if (was === 'kino') auswahl('zeit', kinotage(), 'tag' + kinotag, z => { kinotag = +z.slice(3); lade(); });
+  else auswahl('zeit', ZEITEN, zeit, z => { zeit = z; lade(); });
   auswahl('art', arten, art, a => { art = a; zeige(); }, zahl);
-  $('zeit').hidden = was !== 'termine';
+  $('zeit').hidden = was === 'orte' || was === 'kino' && ort.land !== 'fr' && !daten.laedt && !daten.liste.some(t => t.filme);
+  $('art').hidden = was === 'kino' && !(zahl.programm && zahl.kino);
+  $('suche').placeholder = was === 'kino' ? 'Kino oder Film suchen' : 'In den Ergebnissen suchen';
   $('nur').textContent = ort ? `Nur ${ort.name}` : 'Nur Stadt';
   $('nur').setAttribute('aria-pressed', gebiet.nurStadt);
   $('umkreis').setAttribute('aria-pressed', !gebiet.nurStadt);
@@ -107,13 +115,17 @@ function zeige() {
   $('liste').hidden = wie !== 'liste';
   if (wie === 'karte') zeichneKarte(treffer); else zeichneListe(treffer);
   if (daten.laedt) return;
-  const einheit = was === 'termine' ? ['Termin', 'Termine'] : ['Ausflugsziel', 'Ausflugsziele'];
-  $('info').textContent = treffer.length ? `${treffer.length} ${einheit[treffer.length === 1 ? 0 : 1]}`
-    : 'Hier ist nichts eingetragen. Ein größerer Umkreis oder Zeitraum zeigt mehr.';
+  $('info').textContent = treffer.length ? `${treffer.length} ${EINHEIT[was][treffer.length === 1 ? 0 : 1]}`
+    : was === 'kino' ? 'Hier ist kein Kino eingetragen. Ein größerer Umkreis zeigt mehr.' : 'Hier ist nichts eingetragen. Ein größerer Umkreis oder Zeitraum zeigt mehr.';
   const hinweise = [];
   if (daten.fehlt.length) hinweise.push('Gerade nicht erreichbar: ' + daten.fehlt.join(', ') + '.');
   if (daten.abgeschnitten) hinweise.push('Hier gibt es sehr viel, gezeigt werden die 1000 nächstgelegenen Einträge. Ein kleinerer Umkreis zeigt alles.');
   if (daten.begrenzt && !gebiet.nurStadt) hinweise.push(`Ausflugsziele werden bis ${ORTE_MAX_KM} km gesucht.`);
+  if (was === 'kino' && !da.some(t => t.filme) && da.length)
+    hinweise.push((ort.land === 'fr' ? 'Für die Kinos hier sind an diesem Tag keine freien Spielzeiten eingetragen.' : 'Spielzeiten gibt es frei nur für Frankreich.') + ' Hier kommst du über das Kino direkt zu seinem Programm.');
+  if (was === 'kino' && da.some(t => t.filme)) hinweise.push('Spielzeiten kommen von unabhängigen Kinos. Große Ketten sind nicht dabei.');
+  if (was === 'termine' && da.length < 5 && ort.land && !['de', 'fr'].includes(ort.land))
+    hinweise.push('Für dieses Land kennt die App bisher kaum Termine. Kinos und Ausflüge findet sie trotzdem.');
   $('warnung').textContent = hinweise.join(' ');
   $('warnung').hidden = !hinweise.length;
 }
@@ -132,8 +144,10 @@ function einzelheiten(t) {
   if (t.zeiten) box.append(el('p', 'Öffnungszeiten: ' + t.zeiten));
   if (t.text) box.append(el('p', t.text.length > 700 ? t.text.slice(0, 700).trimEnd() + ' …' : t.text, 'text'));
   if (t.preis) box.append(el('p', 'Preis: ' + t.preis.slice(0, 300)));
-  const links = el('p', '', 'links');
-  if (t.link) links.append(verweis('Zur Webseite', t.link));
+  if (t.filme) box.append(filmliste(t.filme));
+  const links = el('p', '', 'links'), kino = t.kategorie === 'kino' && was === 'kino';
+  if (t.link) links.append(verweis(kino ? 'Zum Programm' : 'Zur Webseite', t.link));
+  if (kino) links.append(verweis('Spielzeiten suchen', 'https://www.google.com/search?q=' + encodeURIComponent(`Kinoprogramm ${t.titel} ${t.stadt}`)));
   if (t.lat !== undefined) links.append(verweis('Route', `https://maps.apple.com/?daddr=${t.ungefaehr
     ? encodeURIComponent([t.ort, t.stadt].filter(Boolean).join(', ')) : `${t.lat},${t.lon}`}`));
   if (links.childNodes.length) box.append(links);
@@ -143,13 +157,25 @@ function einzelheiten(t) {
   box.append(q);
   return box;
 }
+function filmliste(filme) {
+  const wort = $('suche').value.trim().toLowerCase(), passend = filme.filter(f => f.titel.toLowerCase().includes(wort));
+  const ul = el('ul', '', 'filme');
+  ul.append(...(passend.length ? passend : filme).map(f => {
+    const li = el('li'), zeiten = el('p', '', 'zeiten');
+    zeiten.append(...f.zeiten.map(z => z.link ? verweis(z.uhr, z.link) : el('span', z.uhr)));
+    li.append(el('strong', f.titel), el('small', [f.dauer && `${f.dauer} Min.`, f.fassung].filter(Boolean).join(' · ')), zeiten);
+    return li;
+  }));
+  return ul;
+}
 function eintrag(t) {
   const li = el('li'), d = el('details'), s = el('summary'), kopf = el('div');
   if (was === 'termine') s.append(el('time', laeuft(t) ? '' : t.uhrzeit || '–'));
   const wo = [t.ort, t.ort.includes(t.stadt) ? '' : t.stadt].filter(Boolean).join(', ');
-  const arten = was === 'termine' ? TERMINARTEN : ORTARTEN;
+  const arten = ARTEN[was], art = was !== 'kino' ? arten[t.kategorie] || arten.weitere
+    : t.filme ? `${t.filme.length} ${t.filme.length === 1 ? 'Film' : 'Filme'}` : '';
   kopf.append(el('strong', t.titel), el('span', [wann(t), wo ? `${wo} (${kmText(t)})` : kmText(t),
-    was === 'termine' && !t.uhrzeit && !t.durchgehend && 'ohne Uhrzeit', arten[t.kategorie] || arten.weitere].filter(Boolean).join(' · ')));
+    was === 'termine' && !t.uhrzeit && !t.durchgehend && 'ohne Uhrzeit', art].filter(Boolean).join(' · ')));
   s.append(kopf);
   d.append(s);
   d.addEventListener('toggle', () => { if (d.open && d.children.length === 1) d.append(einzelheiten(t)); });
@@ -164,8 +190,8 @@ function abschnitt(titel, liste) {
   return s;
 }
 function zeichneListe(treffer) {
-  $('liste').classList.toggle('orte', was === 'orte');
-  if (was === 'orte') return $('liste').replaceChildren(...(treffer.length ? [abschnitt('', treffer)] : []));
+  $('liste').classList.toggle('orte', was !== 'termine');
+  if (was !== 'termine') return $('liste').replaceChildren(...(treffer.length ? [abschnitt('', treffer)] : []));
   const tage = new Map(), h = heute();
   treffer.filter(t => !laeuft(t)).forEach(t => tage.set(t.datum, [...(tage.get(t.datum) || []), t]));
   const teile = [...tage].map(([tag, l]) => abschnitt((tag === h ? 'Heute, ' : tag === plus(h, 1) ? 'Morgen, ' : '') +
@@ -233,19 +259,20 @@ function blase(gruppe) {
 async function lade() {
   if (!ort) return;
   const nr = ++ladung, [von, bis] = zeitraum(), km = gebiet.nurStadt ? 20 : gebiet.km;
-  const k = [was, ort.lat.toFixed(3), ort.lon.toFixed(3), km, was === 'termine' ? von + bis : ''].join('|');
+  const k = [was, ort.lat.toFixed(3), ort.lon.toFixed(3), km, was === 'termine' ? von + bis : was === 'kino' ? plus(heute(), kinotag) : ''].join('|');
   if (zwischen.has(k)) { daten = zwischen.get(k); return zeige(); }
   daten = {liste: [], fehlt: [], laedt: true};
-  $('info').textContent = was === 'termine' ? 'Termine werden geladen …' : 'Ausflugsziele werden geladen …';
+  $('info').textContent = `${EINHEIT[was][1]} werden geladen …`;
   $('warnung').hidden = true;
   zeige();
   try {
-    const neu = was === 'termine' ? await ladeTermine(konfig.eigene, ort, km, von, bis) : await ladeOrte(ort, km);
+    const neu = was === 'termine' ? await ladeTermine(konfig.eigene, ort, km, von, bis)
+      : was === 'kino' ? await ladeKino(ort, km, plus(heute(), kinotag)) : await ladeOrte(ort, km);
     if (nr !== ladung) return;                    // inzwischen wurde etwas anderes gewählt
     for (const t of neu.liste) if (t.lat !== undefined) t.km = entfernungKm(ort, t);
     neu.liste.sort(was === 'termine'
       ? (a, b) => (a.datum + (a.uhrzeit || '99')).localeCompare(b.datum + (b.uhrzeit || '99')) || (a.km ?? 99) - (b.km ?? 99)
-      : (a, b) => a.km - b.km);
+      : (a, b) => !!b.filme - !!a.filme || a.km - b.km);
     daten = neu;
     if (!neu.fehlt.length || was === 'orte') zwischen.set(k, neu);
     zeige();
@@ -289,9 +316,9 @@ async function zumStandort(leise) {
   }
   if (leise && (!ort?.gps || entfernungKm(p, ort) < 2)) return;   // kaum bewegt oder inzwischen anderer Ort gewählt
   meldung('');
-  const name = await benenne(p).catch(e => { console.error(e); return 'deinen Standort'; });
+  const wo = await benenne(p).catch(e => { console.error(e); return {name: 'deinen Standort'}; });
   if (leise && !ort?.gps) return;
-  setzeOrt({...p, name, gps: true});
+  setzeOrt({...p, ...wo, gps: true});
 }
 function zeigeSchnellwahl() {
   const alle = [...speicher.lies('zuletzt', []), ...konfig.schnellwahl];
@@ -304,8 +331,8 @@ async function suche(e) {
   if (!text) return;
   meldung('Suche läuft …');
   try {
-    const orte = await sucheOrt(text);
-    if (!orte.length) return meldung(`„${text}“ wurde in Deutschland nicht gefunden.`);
+    const orte = await sucheOrt(text, ort?.land);
+    if (!orte.length) return meldung(`„${text}“ wurde nicht gefunden.`);
     meldung('');
     $('ortFeld').blur();
     if (orte.length === 1) return setzeOrt(orte[0]);
@@ -354,6 +381,7 @@ document.addEventListener('visibilitychange', () => {
   if (!ort || Date.now() - zuletzt < 1800e3) return;
   zwischen.clear();
   rohdaten.clear();
+  kinosHier.clear();
   lade();
   if (ort.gps) zumStandort(true);
 });

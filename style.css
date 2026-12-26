@@ -28,7 +28,7 @@ output{min-width:3.6rem;font-weight:650;font-variant-numeric:tabular-nums}
 #warnung{margin:.4rem 0 0;font-size:.92rem}
 .wahl{display:flex;flex-wrap:wrap;gap:.4rem;scroll-margin-top:.6rem;justify-content:space-between;margin-top:1rem}
 .schalter{display:flex;background:var(--flaeche);border-radius:.6rem;padding:.2rem}
-.schalter button{border:0;min-height:2.5rem;padding:.2rem .65rem}
+.schalter button{border:0;min-height:2.5rem;padding:.2rem .5rem;font-size:.95rem}
 .schalter button[aria-pressed=true]{background:var(--grund);box-shadow:0 1px 3px #0003;font-weight:650}
 #karte{height:max(22rem,calc(100dvh - 15rem));margin-top:.8rem;border-radius:.6rem;z-index:0;font:inherit}
 .nadel{background:#a3203a;border:3px solid #fff;border-radius:50%;box-shadow:0 1px 4px #0007}
@@ -51,6 +51,11 @@ summary span{display:block;margin-top:.15rem;color:var(--leise);font-size:.92rem
 .mehr p{margin:0 0 .5rem}.mehr .text{white-space:pre-line}
 a{color:var(--akzent)}
 .links a{display:inline-block;margin-right:1.2rem;padding:.4rem 0;font-weight:600}
+.filme{margin:0 0 .6rem}.filme li{padding:.5rem 0}
+.filme small{color:var(--leise);font-size:.88rem}
+.mehr .zeiten{display:flex;flex-wrap:wrap;gap:.4rem;margin:.35rem 0 0}
+.zeiten>*{padding:.35rem .6rem;border:1px solid var(--linie);border-radius:.4rem;font-variant-numeric:tabular-nums}
+.zeiten a{text-decoration:none;font-weight:600}
 .quelle{color:var(--leise);font-size:.85rem}
 .leaflet-popup-content-wrapper,.leaflet-popup-tip{background:var(--grund);color:var(--text)}
 .leaflet-container a{color:var(--akzent)}

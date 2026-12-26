@@ -2,11 +2,13 @@
  "schnellwahl": [
   {
    "name": "Hannover",
+   "land": "de",
    "lat": 52.3744,
    "lon": 9.7386
   },
   {
    "name": "Pegnitz",
+   "land": "de",
    "lat": 49.7564,
    "lon": 11.5414
   }
@@ -18,8 +20,7 @@
    "url": "daten/hannover.csv",
    "mitte": [52.3744, 9.7386],
    "reichweite": 42,
-   "stand": "2026-12-26",
-   "herkunft": "Von Hand gesammelt, Stand 26.12.2026",
+   "herkunft": "Webseite des Veranstalters",
    "orte": {
     "Hannover": [52.3744, 9.7386],
     "Laatzen": [52.3077, 9.8133],

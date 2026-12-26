@@ -1,0 +1,28 @@
+# Holt jeden Morgen die Termine für Hannover neu und veröffentlicht sie, wenn sich etwas geändert hat.
+name: Termine sammeln
+on:
+  schedule:
+    - cron: '23 3 * * *'     # Weltzeit, also 4:23 Uhr im Winter und 5:23 Uhr im Sommer
+  workflow_dispatch:          # Knopf „Run workflow“ unter „Actions“
+permissions:
+  contents: write
+  pages: write
+concurrency: sammeln
+jobs:
+  sammeln:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 sammeln.py
+      - name: Speichern und veröffentlichen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git diff --quiet -- daten && exit 0
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Termine aktualisiert' -- daten
+          git push
+          # Ein Push aus einer Action stößt GitHub Pages nicht von selbst an
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"
