@@ -24,5 +24,5 @@ jobs:
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git commit -m 'Termine aktualisiert' -- daten
           git push
-          # Ein Push aus einer Action stößt GitHub Pages nicht von selbst an
+          # Zur Sicherheit: Veröffentlichung ausdrücklich anstoßen
           gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"
