@@ -1,6 +1,6 @@
 // Zuerst das Netz, ohne Empfang die zuletzt geladene Fassung. Gilt nur für die App selbst und
 // die Pegnitz-Kalender. Kartenbilder und Suchdienste laufen am Speicher vorbei.
-const LAGER = 'freizeit-3';
+const LAGER = 'freizeit-4';
 const DATEIEN = ['./', 'index.html', 'style.css', 'app.js', 'quellen.js', 'quellen.json', 'daten/hannover.csv',
   'leaflet/leaflet.js', 'leaflet/leaflet.css', 'manifest.webmanifest', 'icons/icon-180.png', 'icons/icon-192.png'];
 

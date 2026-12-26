@@ -1,6 +1,7 @@
 'use strict';
 const $ = id => document.getElementById(id);
-const TERMINARTEN = {alle: 'Alles', konzert: 'Konzerte', buehne: 'Bühne und Kino', ausstellung: 'Ausstellungen', fuehrung: 'Führungen',
+const TERMINARTEN = {alle: 'Alles', konzert: 'Konzerte', theater: 'Theater', tanz: 'Ballett und Tanz', oper: 'Oper und Musical',
+  buehne: 'Comedy und Shows', film: 'Filme', ausstellung: 'Ausstellungen', fuehrung: 'Führungen',
   markt: 'Märkte', lesung: 'Lesungen und Vorträge', kurs: 'Kurse', sport: 'Sport', kirche: 'Kirche', weitere: 'Feste und mehr'};
 const ORTARTEN = {alle: 'Alles', museum: 'Museen', kultur: 'Theater und Kultur', burg: 'Burgen und Klöster', natur: 'Natur und Aussicht',
   park: 'Gärten und Parks', bad: 'Baden', tiere: 'Zoos und Tiere', spass: 'Freizeitspaß'};
@@ -22,6 +23,7 @@ let konfig = {schnellwahl: [], eigene: []};
 let ort = null;                                   // {name, lat, lon, gps}
 let gebiet = speicher.lies('gebiet', {nurStadt: false, km: 25});
 let was = 'termine', wie = 'liste', zeit = 'woche', kinotag = 0, art = 'alle';
+let haeuser = [];                                  // Theater in der Nähe, stehen unter den Terminen
 let daten = {liste: [], fehlt: []}, ladung = 0, karte = null, ebene = null;
 const zwischen = new Map();                       // Ergebnisse dieser Sitzung
 
@@ -145,8 +147,9 @@ function einzelheiten(t) {
   if (t.text) box.append(el('p', t.text.length > 700 ? t.text.slice(0, 700).trimEnd() + ' …' : t.text, 'text'));
   if (t.preis) box.append(el('p', 'Preis: ' + t.preis.slice(0, 300)));
   if (t.filme) box.append(filmliste(t.filme));
-  const links = el('p', '', 'links'), kino = t.kategorie === 'kino' && was === 'kino';
-  if (t.link) links.append(verweis(kino ? 'Zum Programm' : 'Zur Webseite', t.link));
+  const links = el('p', '', 'links'), kino = t.kategorie === 'kino' && was === 'kino', haus = haeuser.includes(t);
+  if (t.link) links.append(verweis(kino ? 'Zum Programm' : haus ? 'Zum Spielplan' : 'Zur Webseite', t.link));
+  if (haus) links.append(verweis('Spielplan suchen', 'https://www.google.com/search?q=' + encodeURIComponent(`Spielplan ${t.titel} ${t.stadt}`)));
   if (kino) links.append(verweis('Spielzeiten suchen', 'https://www.google.com/search?q=' + encodeURIComponent(`Kinoprogramm ${t.titel} ${t.stadt}`)));
   if (t.lat !== undefined) links.append(verweis('Route', `https://maps.apple.com/?daddr=${t.ungefaehr
     ? encodeURIComponent([t.ort, t.stadt].filter(Boolean).join(', ')) : `${t.lat},${t.lon}`}`));
@@ -170,12 +173,13 @@ function filmliste(filme) {
 }
 function eintrag(t) {
   const li = el('li'), d = el('details'), s = el('summary'), kopf = el('div');
-  if (was === 'termine') s.append(el('time', laeuft(t) ? '' : t.uhrzeit || '–'));
+  const haus = haeuser.includes(t);
+  if (was === 'termine' && !haus) s.append(el('time', laeuft(t) ? '' : t.uhrzeit || '–'));
   const wo = [t.ort, t.ort.includes(t.stadt) ? '' : t.stadt].filter(Boolean).join(', ');
   const arten = ARTEN[was], art = was !== 'kino' ? arten[t.kategorie] || arten.weitere
     : t.filme ? `${t.filme.length} ${t.filme.length === 1 ? 'Film' : 'Filme'}` : '';
   kopf.append(el('strong', t.titel), el('span', [wann(t), wo ? `${wo} (${kmText(t)})` : kmText(t),
-    was === 'termine' && !t.uhrzeit && !t.durchgehend && 'ohne Uhrzeit', art].filter(Boolean).join(' · ')));
+    was === 'termine' && !haus && !t.uhrzeit && !t.durchgehend && 'ohne Uhrzeit', !haus && art].filter(Boolean).join(' · ')));
   s.append(kopf);
   d.append(s);
   d.addEventListener('toggle', () => { if (d.open && d.children.length === 1) d.append(einzelheiten(t)); });
@@ -198,6 +202,9 @@ function zeichneListe(treffer) {
     tagText.format(alsDatum(tag)) + (tag.slice(0, 4) === h.slice(0, 4) ? '' : ' ' + tag.slice(0, 4)), l));
   const lang = treffer.filter(laeuft).sort((a, b) => (a.km ?? 99) - (b.km ?? 99));
   if (lang.length) teile.push(abschnitt('Läuft länger oder regelmäßig', lang));
+  const wort = $('suche').value.trim().toLowerCase();
+  const nahe = ['alle', 'theater', 'tanz', 'oper', 'buehne'].includes(art) ? haeuser.filter(h => imGebiet(h) && h.titel.toLowerCase().includes(wort)) : [];
+  if (nahe.length) teile.push(abschnitt('Theater in der Nähe, direkt zum Spielplan', nahe));
   $('liste').replaceChildren(...teile);
 }
 
@@ -256,9 +263,17 @@ function blase(gruppe) {
 }
 
 // ---------- Laden ----------
+async function ladeHaeuser(punkt, km) {
+  const neu = await theaterInDerNaehe(punkt, km).catch(e => { console.error(e); return []; });
+  if (punkt !== ort || was !== 'termine' || neu === haeuser) return;
+  for (const h of neu) h.km = entfernungKm(punkt, h);
+  haeuser = neu.sort((a, b) => a.km - b.km);
+  if (!daten.laedt) zeige();
+}
 async function lade() {
   if (!ort) return;
   const nr = ++ladung, [von, bis] = zeitraum(), km = gebiet.nurStadt ? 20 : gebiet.km;
+  if (was === 'termine') ladeHaeuser(ort, km);
   const k = [was, ort.lat.toFixed(3), ort.lon.toFixed(3), km, was === 'termine' ? von + bis : was === 'kino' ? plus(heute(), kinotag) : ''].join('|');
   if (zwischen.has(k)) { daten = zwischen.get(k); return zeige(); }
   daten = {liste: [], fehlt: [], laedt: true};
@@ -291,6 +306,7 @@ async function lade() {
 function meldung(text) { $('ortMeldung').textContent = text; $('ortMeldung').hidden = !text; }
 function setzeOrt(neu) {
   ort = neu;
+  haeuser = [];
   speicher.setze('ort', ort);
   if (!ort.gps) speicher.setze('zuletzt', [ort, ...speicher.lies('zuletzt', []).filter(o => o.name !== ort.name)].slice(0, 4));
   $('ortName').textContent = ort.name;
@@ -382,6 +398,7 @@ document.addEventListener('visibilitychange', () => {
   zwischen.clear();
   rohdaten.clear();
   kinosHier.clear();
+  haeuserHier.clear();
   lade();
   if (ort.gps) zumStandort(true);
 });

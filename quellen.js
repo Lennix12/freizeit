@@ -27,14 +27,19 @@ const sichererLink = u => /^https?:\/\/[^\s]+$/i.test(u || '') ? u : '';
 const REGELN = [
   ['kirche', /gottesdienst|andacht|religion|heilige messe|\bculte\b|\bprière/i],
   ['ausstellung', /ausstellung|vernissage|museum|\bexpo(s|sitions?)?\b|musée|exhibition|mostra|exposición/i],
-  ['buehne', /theater|bühne|kabarett|comedy|lichtspiel|kino|oper\b|operette|musical|zirkus|circus|varieté|ballett|schauspiel|show|spectacle|th[ée][âa]tre|comédie|cirque|\bdanse|ballet|opéra|humour|marionnette|\bcin[ée]|\bfilm|projection/i],
+  ['film', /lichtspiel|kino|\bfilm|\bcin[ée](ma|-|\b)|projection/i],
+  ['tanz', /ballett?\b|ballett|tanztheater|tanzperformance|tanzabend|\bdanse|\bdance\b|schwanensee|nussknacker|casse.noisette|lac des cygnes/i],
+  ['oper', /oper\b|operette|\bopera\b|opéra|musicals?\b|musiktheater|comédie musicale/i],
+  ['buehne', /kabarett|comedy|zirkus|circus|varieté|\bshow|cirque|humour|stand.?up|one.(wo)?man.show|\bmagie|zauber/i],
+  ['theater', /theater|bühne|schauspiel|spectacle|th[ée][âa]tre|comédie|marionnette|puppenspiel|krimidinner/i],
   ['konzert', /konzert|musik|jazz|chor\b|concert|musique|chorale|récital|orchestre|\bmusic/i],
   ['lesung', /lesung|vortrag|conférence|lecture|\bcontes?\b|débat|dédicace/i],
-  ['fuehrung', /führung|rundgang|rundfahrt|stadtrundgang|exkursion|wanderung|visite|balade|\brando|guided tour|\bparcours/i],
+  ['fuehrung', /(?<!auf)führung|rundgang|rundfahrt|stadtrundgang|exkursion|wanderung|visite|balade|\brando|guided tour|\bparcours/i],
   ['markt', /markt|märkte|börse|messe|\bmarchés?\b|brocante|vide.?grenier|braderie/i],
   ['kurs', /kurs|workshop|seminar|bildung|atelier|\bstages?\b|\bcours\b|formation|initiation/i],
   ['sport', /sport|fitness|yoga|lauf\b|turnier|tournoi|\bcourse\b|gymnastique/i]
 ];
+const BUEHNE = new Set(['theater', 'tanz', 'oper', 'buehne', 'konzert']);
 function ordneEin(kategorien, titel) {
   // Der Titel zählt zuerst, weil die Kategorien der Tourismusdaten oft mehrdeutig sind
   for (const text of [titel, kategorien.join(' | ')])
@@ -188,12 +193,15 @@ async function eigeneTermine(q, von, bis) {
   for (const t of await rohe(q, von, bis)) {
     if (t.datum > bis || (t.bis || t.datum) < von) continue;
     const mitte = q.orte[t.stadt], genau = Number.isFinite(t.lat) && Number.isFinite(t.lon);
-    const e = {...t, lat: genau ? t.lat : mitte?.[0], lon: genau ? t.lon : mitte?.[1], ungefaehr: !genau, anzahl: 1,
+    // Pegnitz kennt nur „Bühne“, der Titel verrät oft mehr
+    const kategorie = q.typ === 'ics' && t.kategorie === 'buehne' ? ordneEin(['theater'], t.titel) : t.kategorie;
+    const e = {...t, kategorie, lat: genau ? t.lat : mitte?.[0], lon: genau ? t.lon : mitte?.[1], ungefaehr: !genau, anzahl: 1,
       durchgehend: !!t.bis, link: sichererLink(t.link), quelle: t.quelle || q.herkunft, quelleUrl: q.seite,
       ...(t.geprueft && sichererLink(t.link) && {quelleUrl: t.link,
         quelle: `${new URL(t.link).host.replace('www.', '')}, zuletzt geprüft am ${t.geprueft.split('-').reverse().join('.')}`}),
       lizenz: t.lizenz || q.lizenz || '', lizenzUrl: q.lizenzUrl || ''};
-    const k = [t.titel, t.ort, t.stadt, t.uhrzeit, t.bis].join('|'), alt = gruppen.get(k);
+    // Vorstellungen sollen an jedem ihrer Tage stehen, Wiederkehrendes sonst nur einmal
+    const k = [t.titel, t.ort, t.stadt, t.uhrzeit, t.bis, BUEHNE.has(kategorie) ? t.datum : ''].join('|'), alt = gruppen.get(k);
     if (!alt) gruppen.set(k, e);
     else {
       const tage = [alt.datum, alt.bis || alt.datum, t.datum].sort();
@@ -266,6 +274,17 @@ async function franzoesischeKinos(punkt, km, tag) {
   return [...kinos.values()].map(k => ({...k, filme: [...k.filme.values()]}));
 }
 const kinosHier = new Map();        // die Kinos eines Ortes nur einmal je Sitzung suchen
+// Theater überall, mit Link zum Spielplan. Für viele Häuser gibt es keine offenen Termindaten
+const haeuserHier = new Map();
+function theaterInDerNaehe(punkt, km) {
+  const k = [punkt.lat.toFixed(2), punkt.lon.toFixed(2), km].join();
+  if (!haeuserHier.has(k)) {
+    const laden = nominatimOrte('theatre', 'theater', punkt, km);
+    laden.catch(() => haeuserHier.delete(k));
+    haeuserHier.set(k, laden);
+  }
+  return haeuserHier.get(k);
+}
 function kinosInDerNaehe(punkt, km) {
   const k = [punkt.lat.toFixed(2), punkt.lon.toFixed(2), km].join();
   if (!kinosHier.has(k)) {
