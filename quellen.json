@@ -1,0 +1,121 @@
+{
+ "schnellwahl": [
+  {
+   "name": "Hannover",
+   "lat": 52.3744,
+   "lon": 9.7386
+  },
+  {
+   "name": "Pegnitz",
+   "lat": 49.7564,
+   "lon": 11.5414
+  }
+ ],
+ "eigene": [
+  {
+   "name": "Hannover und Umgebung",
+   "typ": "csv",
+   "url": "daten/hannover.csv",
+   "mitte": [52.3744, 9.7386],
+   "reichweite": 42,
+   "stand": "2026-12-26",
+   "herkunft": "Von Hand gesammelt, Stand 26.12.2026",
+   "orte": {
+    "Hannover": [52.3744, 9.7386],
+    "Laatzen": [52.3077, 9.8133],
+    "Langenhagen": [52.4394, 9.74],
+    "Garbsen": [52.4183, 9.5981],
+    "Seelze": [52.3961, 9.5953],
+    "Ronnenberg": [52.3194, 9.6556],
+    "Hemmingen": [52.3142, 9.7236],
+    "Isernhagen": [52.4344, 9.8569],
+    "Burgwedel": [52.4933, 9.8583],
+    "Burgdorf": [52.4467, 10.0081],
+    "Lehrte": [52.3725, 9.9769],
+    "Sehnde": [52.3161, 9.9642],
+    "Pattensen": [52.2645, 9.7644],
+    "Gehrden": [52.3117, 9.6003],
+    "Barsinghausen": [52.3031, 9.4606],
+    "Springe": [52.2092, 9.5542],
+    "Wennigsen": [52.2742, 9.5711],
+    "Wedemark": [52.5464, 9.7294],
+    "Uetze": [52.4661, 10.2033],
+    "Wunstorf": [52.4275, 9.4295],
+    "Steinhude": [52.4569, 9.3589],
+    "Neustadt am Rübenberge": [52.5055, 9.4636],
+    "Hildesheim": [52.1508, 9.9511],
+    "Sarstedt": [52.2344, 9.8542],
+    "Peine": [52.3203, 10.2336],
+    "Celle": [52.6226, 10.0815],
+    "Hameln": [52.104, 9.3562],
+    "Bad Nenndorf": [52.3372, 9.3786],
+    "Stadthagen": [52.3247, 9.2069],
+    "Rehburg-Loccum": [52.4508, 9.2078],
+    "Bad Münder": [52.1992, 9.4653]
+   }
+  },
+  {
+   "name": "Pegnitz – was ist los? (mathematiger)",
+   "typ": "ics",
+   "basis": [
+    "https://raw.githubusercontent.com/mathematiger/pegnitz/main/kalender/",
+    "https://mathematiger.github.io/pegnitz/kalender/"
+   ],
+   "dateien": [
+    "konzert",
+    "kirche",
+    "markt",
+    "sport",
+    "kurs",
+    "lesung",
+    "buehne",
+    "weitere"
+   ],
+   "mitte": [49.7564, 11.5414],
+   "reichweite": 36,
+   "herkunft": "„Pegnitz – was ist los?“ von mathematiger, umgeformt",
+   "lizenz": "CC BY-NC 4.0",
+   "lizenzUrl": "https://creativecommons.org/licenses/by-nc/4.0/deed.de",
+   "seite": "https://mathematiger.github.io/pegnitz/",
+   "orte": {
+    "Pegnitz": [49.7577, 11.5411],
+    "Auerbach": [49.6918, 11.6297],
+    "Pottenstein": [49.7699, 11.4062],
+    "Betzenstein": [49.6818, 11.4179],
+    "Creußen": [49.8447, 11.6236],
+    "Plech": [49.6565, 11.4657],
+    "Kirchenthumbach": [49.7473, 11.6953],
+    "Neuhaus an der Pegnitz": [49.6289, 11.5809],
+    "Ahorntal": [49.8225, 11.3708],
+    "Gößweinstein": [49.7702, 11.3367],
+    "Obertrubach": [49.6944, 11.3448],
+    "Velden": [49.6152, 11.5085],
+    "Waischenfeld": [49.8455, 11.3433],
+    "Königstein": [49.6056, 11.6339],
+    "Bayreuth": [49.9438, 11.5781],
+    "Eschenbach": [49.7564, 11.8081],
+    "Egloffstein": [49.7031, 11.2583],
+    "Gräfenberg": [49.6471, 11.2496],
+    "Vilseck": [49.6128, 11.8074],
+    "Ebermannstadt": [49.78, 11.188],
+    "Hollfeld": [49.9418, 11.2917],
+    "Kirchehrenbach": [49.7245, 11.1496],
+    "Wiesenthau": [49.7162, 11.1526],
+    "Thurnau": [50.0247, 11.3962],
+    "Sulzbach-Rosenberg": [49.5051, 11.7389],
+    "Forchheim": [49.7202, 11.0581],
+    "Himmelkron": [50.0624, 11.6061]
+   }
+  },
+  {
+   "name": "Berlin",
+   "typ": "dt",
+   "ort": "berlin",
+   "mitte": [52.52, 13.405],
+   "reichweite": 25,
+   "herkunft": "deutschland-termine.de",
+   "seite": "https://deutschland-termine.de/",
+   "orte": {}
+  }
+ ]
+}

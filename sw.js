@@ -1,11 +1,12 @@
-// Zuerst das Netz, ohne Empfang die zuletzt geladene Fassung.
-const LAGER = 'freizeit-1';
-const DATEIEN = ['./', 'index.html', 'style.css', 'app.js', 'staedte.json', 'daten/hannover.csv',
-  'manifest.webmanifest', 'icons/icon-180.png', 'icons/icon-192.png'];
+// Zuerst das Netz, ohne Empfang die zuletzt geladene Fassung. Gilt nur für die App selbst und
+// die Pegnitz-Kalender. Kartenbilder und Suchdienste laufen am Speicher vorbei.
+const LAGER = 'freizeit-2';
+const DATEIEN = ['./', 'index.html', 'style.css', 'app.js', 'quellen.js', 'quellen.json', 'daten/hannover.csv',
+  'leaflet/leaflet.js', 'leaflet/leaflet.css', 'manifest.webmanifest', 'icons/icon-180.png', 'icons/icon-192.png'];
 
 self.addEventListener('install', e => {
   self.skipWaiting();
-  e.waitUntil(caches.open(LAGER).then(c => c.addAll(DATEIEN)));
+  e.waitUntil(caches.open(LAGER).then(c => c.addAll(DATEIEN.map(d => new Request(d, {cache: 'reload'})))));
 });
 self.addEventListener('activate', e => e.waitUntil((async () => {
   for (const name of await caches.keys())
@@ -13,7 +14,8 @@ self.addEventListener('activate', e => e.waitUntil((async () => {
   await self.clients.claim();
 })()));
 self.addEventListener('fetch', e => {
-  if (e.request.method !== 'GET') return;
+  const host = new URL(e.request.url).host;
+  if (e.request.method !== 'GET' || (host !== self.location.host && host !== 'raw.githubusercontent.com')) return;
   e.respondWith((async () => {
     const lager = await caches.open(LAGER);
     const netz = fetch(e.request).then(async r => {

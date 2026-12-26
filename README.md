@@ -1,47 +1,51 @@
 # Freizeit: Was ist los?
 
-Web-App mit Terminen für mehrere Städte. Zurzeit Hannover und Pegnitz, jeweils nur Stadt oder mit Umkreis bis 50 km.
+Web-App mit Kultur- und Freizeitangeboten rund um deinen Standort, als Liste und auf der Karte. Läuft unter <https://lennix12.github.io/freizeit/>.
 
-## Online stellen
+Aufs iPhone: Adresse in Safari öffnen, „Teilen“, „Zum Home-Bildschirm“.
 
-1. Auf github.com ein neues **öffentliches** Repository anlegen, zum Beispiel `freizeit`.
-2. Im leeren Repository auf „uploading an existing file“ klicken und den **Inhalt** dieses Ordners hineinziehen, auch die Ordner `daten` und `icons`. Dann „Commit changes“.
-3. Unter **Settings → Pages** bei „Source“ „Deploy from a branch“ wählen, darunter `main` und `/ (root)`, dann „Save“.
-4. Nach ein paar Minuten läuft die App unter `https://lennix12.github.io/freizeit/`.
-5. Die Adresse auf dem iPhone in Safari öffnen, „Teilen“, „Zum Home-Bildschirm“.
+## Woher kommen die Daten?
 
-Ein Doppelklick auf `index.html` am Computer reicht nicht, die App braucht eine Webadresse.
+Es gibt keine eigene Datenbank. Die App fragt beim Öffnen diese Dienste direkt, alle ohne Schlüssel und Konto:
+
+| Was | Quelle | Hinweis |
+|---|---|---|
+| Termine bundesweit | [open.destination.one](https://open.destination.one/) | offene Daten der Tourismusregionen, Lizenz steht bei jedem Eintrag |
+| Termine Pegnitz | [mathematiger/pegnitz](https://github.com/mathematiger/pegnitz) | CC BY-NC 4.0, also keine kommerzielle Nutzung |
+| Termine Hannover | `daten/hannover.csv` | von Hand gesammelt am 26.12.2026, wird nicht von selbst aktualisiert |
+| Termine Berlin | [deutschland-termine.de](https://deutschland-termine.de/) | nur Einträge mit offener Lizenz |
+| Ausflugsziele | [OpenStreetMap](https://www.openstreetmap.org/copyright) über Overpass | bis 25 km. Antwortet der Dienst nicht, springt open.destination.one ein |
+| Karte, Ortssuche | OpenStreetMap, Nominatim | kostenlos für kleine Nutzung |
+
+Die Abdeckung ist je nach Region verschieden: Wo Gemeinden und Tourismusregionen ihre Termine offen eintragen, ist viel da. In manchen Großstädten, vor allem Hamburg und Berlin, und in Mecklenburg-Vorpommern fehlt vieles.
+
+Die kostenlosen Karten- und Suchdienste sind für private und kleine Projekte gedacht. Bei vielen Besuchern bräuchte die App eigene oder bezahlte Dienste.
 
 ## Was macht welche Datei?
 
 | Datei | Aufgabe |
 |---|---|
-| `index.html` | Grundgerüst der Seite |
-| `style.css` | Aussehen |
-| `app.js` | lädt Termine, filtert und zeigt sie an |
-| `staedte.json` | Liste der Städte: Datenquelle, Farbe, Orte mit Entfernung |
-| `daten/hannover.csv` | die Termine für Hannover und Umgebung |
+| `index.html`, `style.css` | Grundgerüst und Aussehen |
+| `app.js` | Bedienung, Liste und Karte |
+| `quellen.js` | holt die Daten und bringt sie in eine gemeinsame Form |
+| `quellen.json` | genauere Zusatzquellen für einzelne Gegenden, Schnellwahl der Orte |
+| `daten/hannover.csv` | die gesammelten Termine für Hannover und Umgebung |
+| `leaflet/` | Kartenbibliothek [Leaflet](https://leafletjs.com) (BSD-Lizenz) |
 | `sw.js` | merkt sich die letzte Fassung, damit die App ohne Empfang startet |
-| `manifest.webmanifest`, `icons/` | Name und Symbol auf dem Handy |
 
-## Termine für Hannover ändern
+## Eigene Termine ergänzen
 
 `daten/hannover.csv` auf GitHub öffnen, auf den Stift klicken, eine Zeile ergänzen und speichern:
 
-    2027-03-20,,19:30,Beispielkonzert,Beispielhalle,Hannover,konzert,https://beispiel.de/termin
+    2027-03-20,,19:30,Beispielkonzert,Beispielhalle,Hannover,konzert,https://beispiel.de/termin,,
 
-Die Spalten sind Datum, letzter Tag (nur bei mehrtägigen Terminen), Uhrzeit, Titel, Ort, Stadt, Kategorie und Link. Enthält ein Text ein Komma, kommt er in "Anführungszeichen". Kategorien: `konzert`, `buehne`, `markt`, `sport`, `kurs`, `lesung`, `kirche`, `weitere`.
+Spalten: Datum, letzter Tag (nur bei mehrtägigen Terminen), Uhrzeit, Titel, Ort, Stadt, Kategorie, Link, Breitengrad, Längengrad. Ohne die letzten beiden steht der Termin auf der Karte in der Ortsmitte. Enthält ein Text ein Komma, kommt er in "Anführungszeichen". Kategorien: `konzert`, `buehne`, `ausstellung`, `fuehrung`, `markt`, `sport`, `kurs`, `lesung`, `kirche`, `weitere`.
 
-Danach in `staedte.json` das Datum bei `stand` anpassen. Kommt ein neuer Ort dazu, dort unter `orte` seine Entfernung eintragen. Orte ohne Eintrag erscheinen nur bei 50 km.
+Für eine weitere Gegend den Block von Hannover in `quellen.json` kopieren: `mitte` ist der Mittelpunkt, `reichweite` die Entfernung bis zum weitesten Ort in Kilometern, `orte` nennt die Koordinaten der Ortsmitten.
 
-## Weitere Stadt ergänzen
+## Wie die App rechnet
 
-1. In `staedte.json` den Block von Hannover kopieren und `id`, `name`, `farbe`, `stand`, `hinweis`, `links` und `orte` anpassen. Die Stadt selbst bekommt 0 km.
-2. Eine Datei wie `daten/hannover.csv` anlegen und bei `quelle` eintragen.
-
-Bietet eine Stadt Kalenderdateien (`.ics`) an, geht auch `"typ": "ics"` wie bei Pegnitz.
-
-## Herkunft der Daten
-
-- **Pegnitz:** wird bei jedem Öffnen direkt aus dem Repository [mathematiger/pegnitz](https://github.com/mathematiger/pegnitz) geladen. Lizenz [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/deed.de): Namensnennung nötig, keine kommerzielle Nutzung. Der Hinweis unten in der App muss deshalb stehen bleiben, und Werbung oder Verkauf sind mit diesen Daten nicht erlaubt.
-- **Hannover:** am 26.12.2026 von den Seiten der Veranstalter und örtlichen Kalender zusammengetragen (Pavillon, Herrenhäuser Gärten, KulturFabrik Löseke, Sumpfblume, Celle Tourismus, Steinhude am Meer, StadtHaus Burgdorf). Übernommen sind nur Eckdaten und der Link. Kategorien sind teils von Hand zugeordnet, Entfernungen gerechnet als Luftlinie ab Stadtmitte.
+- Kategorien leitet die App aus Titel und Schlagwörtern ab, das trifft nicht immer.
+- „Nur Stadt“ vergleicht den Ortsnamen. Ausflugsziele ohne Ortsangabe zählen bis 7 km dazu.
+- Gleiche Termine aus mehreren Quellen werden zusammengelegt, wenn Titel, Tag und Ort passen.
+- An die Dienste geht der Standort nur auf etwa einen Kilometer gerundet.

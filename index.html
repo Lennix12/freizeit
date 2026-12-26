@@ -4,20 +4,32 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Freizeit: Was ist los?</title>
-<meta name="description" content="Termine in Hannover, Pegnitz und Umgebung">
+<meta name="description" content="Kultur und Freizeit rund um deinen Standort">
 <meta name="apple-mobile-web-app-title" content="Freizeit">
 <meta name="theme-color" content="#a3203a">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="leaflet/leaflet.css">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header>
   <div class="innen">
-    <h1><label for="stadt">Was ist los in</label>
-      <select id="stadt"></select></h1>
-    <div class="gebiet" role="group" aria-label="Gebiet">
+    <h1><small>Was ist los rund um</small><span id="ortName">…</span></h1>
+    <div class="knopfreihe">
+      <button id="standort" type="button">Mein Standort</button>
+      <button id="anderer" type="button" aria-expanded="false" aria-controls="ortswahl">Anderer Ort</button>
+    </div>
+    <div id="ortswahl" hidden>
+      <form id="ortForm" role="search">
+        <input id="ortFeld" type="search" placeholder="Ort oder PLZ" aria-label="Ort oder Postleitzahl" autocomplete="off" required>
+        <button type="submit">Suchen</button>
+      </form>
+      <div id="treffer" class="knopfreihe"></div>
+    </div>
+    <p id="ortMeldung" role="alert" hidden></p>
+    <div class="knopfreihe" role="group" aria-label="Gebiet">
       <button id="nur" type="button">Nur Stadt</button>
       <button id="umkreis" type="button">Mit Umkreis</button>
       <span id="regler"><input id="km" type="range" min="5" max="50" step="5" aria-label="Umkreis in Kilometern"><output id="kmText" for="km"></output></span>
@@ -29,14 +41,22 @@
     <p><strong>Als App aufs iPhone:</strong> In Safari auf „Teilen“ tippen, dann auf „Zum Home-Bildschirm“.</p>
     <button type="button" id="installZu">Verstanden</button>
   </aside>
+  <div class="wahl">
+    <div id="was" class="schalter" role="group" aria-label="Inhalt"></div>
+    <div id="wie" class="schalter" role="group" aria-label="Darstellung"></div>
+  </div>
   <div id="zeit" class="reihe" role="group" aria-label="Zeitraum"></div>
   <div id="art" class="reihe" role="group" aria-label="Kategorie"></div>
-  <input id="suche" type="search" placeholder="Titel oder Ort suchen" aria-label="Titel oder Ort suchen">
-  <p id="info" role="status">Termine werden geladen …</p>
+  <input id="suche" type="search" placeholder="In den Ergebnissen suchen" aria-label="In den Ergebnissen suchen">
+  <p id="info" role="status">Wird geladen …</p>
+  <p id="warnung" hidden></p>
+  <div id="karte" hidden></div>
   <div id="liste"></div>
   <footer id="fuss"></footer>
 </main>
 <noscript><p class="innen">Diese App braucht JavaScript.</p></noscript>
+<script src="leaflet/leaflet.js"></script>
+<script src="quellen.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
