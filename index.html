@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Freizeit: Was ist los?</title>
+<meta name="description" content="Termine in Hannover, Pegnitz und Umgebung">
+<meta name="apple-mobile-web-app-title" content="Freizeit">
+<meta name="theme-color" content="#a3203a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="innen">
+    <h1><label for="stadt">Was ist los in</label>
+      <select id="stadt"></select></h1>
+    <div class="gebiet" role="group" aria-label="Gebiet">
+      <button id="nur" type="button">Nur Stadt</button>
+      <button id="umkreis" type="button">Mit Umkreis</button>
+      <span id="regler"><input id="km" type="range" min="5" max="50" step="5" aria-label="Umkreis in Kilometern"><output id="kmText" for="km"></output></span>
+    </div>
+  </div>
+</header>
+<main class="innen">
+  <aside id="installieren" hidden>
+    <p><strong>Als App aufs iPhone:</strong> In Safari auf „Teilen“ tippen, dann auf „Zum Home-Bildschirm“.</p>
+    <button type="button" id="installZu">Verstanden</button>
+  </aside>
+  <div id="zeit" class="reihe" role="group" aria-label="Zeitraum"></div>
+  <div id="art" class="reihe" role="group" aria-label="Kategorie"></div>
+  <input id="suche" type="search" placeholder="Titel oder Ort suchen" aria-label="Titel oder Ort suchen">
+  <p id="info" role="status">Termine werden geladen …</p>
+  <div id="liste"></div>
+  <footer id="fuss"></footer>
+</main>
+<noscript><p class="innen">Diese App braucht JavaScript.</p></noscript>
+<script src="app.js"></script>
+</body>
+</html>

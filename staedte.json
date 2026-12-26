@@ -1,0 +1,124 @@
+[
+  {
+    "id": "hannover",
+    "name": "Hannover",
+    "farbe": [
+      "#a3203a",
+      "#ff9aa8"
+    ],
+    "quelle": {
+      "typ": "csv",
+      "url": "daten/hannover.csv"
+    },
+    "stand": "2026-12-26",
+    "hinweis": "Termine von den Seiten der Veranstalter und Kalender, Details immer über den Link.",
+    "links": [
+      [
+        "Weitere Termine auf hannover.de",
+        "https://www.hannover.de/Veranstaltungskalender"
+      ],
+      [
+        "Spielplan Staatstheater",
+        "https://staatstheater-hannover.de/de_DE/kalender"
+      ]
+    ],
+    "orte": {
+      "Hannover": 0,
+      "Langenhagen": 7,
+      "Hemmingen": 7,
+      "Ronnenberg": 8,
+      "Laatzen": 9,
+      "Seelze": 10,
+      "Isernhagen": 10,
+      "Garbsen": 11,
+      "Pattensen": 12,
+      "Gehrden": 12,
+      "Burgwedel": 16,
+      "Lehrte": 16,
+      "Wennigsen": 16,
+      "Sehnde": 17,
+      "Sarstedt": 17,
+      "Wedemark": 19,
+      "Burgdorf": 20,
+      "Barsinghausen": 20,
+      "Springe": 22,
+      "Wunstorf": 22,
+      "Neustadt am Rübenberge": 24,
+      "Bad Nenndorf": 25,
+      "Steinhude": 27,
+      "Bad Münder": 27,
+      "Hildesheim": 29,
+      "Uetze": 33,
+      "Peine": 34,
+      "Celle": 36,
+      "Stadthagen": 37,
+      "Rehburg-Loccum": 37,
+      "Hameln": 40
+    }
+  },
+  {
+    "id": "pegnitz",
+    "name": "Pegnitz",
+    "farbe": [
+      "#17617f",
+      "#86cbe6"
+    ],
+    "quelle": {
+      "typ": "ics",
+      "basis": [
+        "https://raw.githubusercontent.com/mathematiger/pegnitz/main/kalender/",
+        "https://mathematiger.github.io/pegnitz/kalender/"
+      ],
+      "dateien": [
+        "konzert",
+        "kirche",
+        "markt",
+        "sport",
+        "kurs",
+        "lesung",
+        "buehne",
+        "weitere"
+      ]
+    },
+    "hinweis": "Termindaten: „Pegnitz – was ist los?“ von mathematiger, CC BY-NC 4.0, für diese App umgeformt.",
+    "links": [
+      [
+        "Originalseite",
+        "https://mathematiger.github.io/pegnitz/"
+      ],
+      [
+        "Lizenz CC BY-NC 4.0",
+        "https://creativecommons.org/licenses/by-nc/4.0/deed.de"
+      ]
+    ],
+    "orte": {
+      "Pegnitz": 0,
+      "Auerbach": 9,
+      "Pottenstein": 10,
+      "Betzenstein": 12,
+      "Creußen": 12,
+      "Plech": 13,
+      "Kirchenthumbach": 13,
+      "Neuhaus an der Pegnitz": 14,
+      "Ahorntal": 15,
+      "Gößweinstein": 15,
+      "Obertrubach": 16,
+      "Velden": 16,
+      "Waischenfeld": 17,
+      "Königstein": 18,
+      "Bayreuth": 21,
+      "Eschenbach": 21,
+      "Egloffstein": 22,
+      "Gräfenberg": 25,
+      "Vilseck": 25,
+      "Ebermannstadt": 26,
+      "Hollfeld": 27,
+      "Kirchehrenbach": 29,
+      "Wiesenthau": 30,
+      "Thurnau": 32,
+      "Sulzbach-Rosenberg": 32,
+      "Forchheim": 35,
+      "Himmelkron": 35
+    }
+  }
+]
